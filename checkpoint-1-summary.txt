@@ -1,0 +1,130 @@
+==================================================
+REVOSHOP CHECKPOINT 1 SUBMISSION
+==================================================
+Repository        : Local folder (RevoShop)
+Branch            : main
+Database          : revoshop_db (PostgreSQL)
+ERD Diagram       : docs/erd.png
+
+Folder Contents:
+- README.md
+- .gitignore
+- schema.sql
+- seed.sql
+- queries.sql
+- docs/erd.png
+
+==================================================
+1. SCHEMA.SQL
+==================================================
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    city VARCHAR(100),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categories (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT
+);
+
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    category_id INT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    product_name VARCHAR(150) NOT NULL,
+    price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+    stock INT NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    ordered_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    total_price NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (total_price >= 0)
+);
+
+CREATE TABLE order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id INT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+    quantity INT NOT NULL CHECK (quantity > 0),
+    unit_price NUMERIC(10, 2) NOT NULL CHECK (unit_price >= 0)
+);
+
+==================================================
+2. SEED.SQL
+==================================================
+INSERT INTO users (name, email, city) VALUES
+    ('Raka Pratama', 'raka.pratama@example.com', 'Jakarta'),
+    ('Nadia Kusuma', 'nadia.kusuma@example.com', 'Bandung'),
+    ('Bima Santoso', 'bima.santoso@example.com', 'Surabaya');
+
+INSERT INTO categories (name, description) VALUES
+    ('Audio & Gear', 'Headphones, microphones, speakers, and studio accessories'),
+    ('Desk & Workspace', 'Monitors, cables, stands, and desk setup essentials'),
+    ('Apparel & Footwear', 'Everyday clothing, hoodies, and casual shoes');
+
+INSERT INTO products (category_id, product_name, price, stock) VALUES
+    (1, 'Studio Condenser Mic', 149.00, 15),
+    (1, 'USB Audio Interface', 129.50, 20),
+    (2, 'USB-C Hub Dock', 59.00, 35),
+    (2, 'DisplayPort Cable 2m', 18.00, 0),
+    (3, 'Heavyweight Graphic Hoodie', 64.00, 25);
+
+INSERT INTO orders (user_id, status, total_price) VALUES
+    (1, 'delivered', 278.50),
+    (2, 'pending', 59.00),
+    (1, 'shipped', 64.00);
+
+INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
+    (1, 1, 1, 149.00),
+    (1, 2, 1, 129.50),
+    (2, 3, 1, 59.00),
+    (3, 5, 1, 64.00);
+
+==================================================
+3. QUERIES.SQL
+==================================================
+-- 1. View all products that currently have stock available
+SELECT id, product_name, price, stock
+FROM products
+WHERE stock > 0
+ORDER BY price DESC;
+
+-- 2. Top 3 highest-priced products
+SELECT product_name, price
+FROM products
+ORDER BY price DESC
+LIMIT 3;
+
+-- 3. Find all orders for a specific user (e.g., user_id = 1)
+SELECT id, ordered_at, status, total_price
+FROM orders
+WHERE user_id = 1
+ORDER BY ordered_at DESC;
+
+-- 4. Join products with categories to show each item's category name
+SELECT p.id, p.product_name, c.name AS category_name, p.price, p.stock
+FROM products p
+JOIN categories c ON p.category_id = c.id
+ORDER BY p.id;
+
+-- 5. Join orders, users, order_items, and products for an order receipt view
+SELECT
+    o.id AS order_id,
+    u.name AS customer_name,
+    p.product_name,
+    oi.quantity,
+    oi.unit_price,
+    (oi.quantity * oi.unit_price) AS line_total,
+    o.status
+FROM order_items oi
+JOIN orders o ON oi.order_id = o.id
+JOIN users u ON o.user_id = u.id
+JOIN products p ON oi.product_id = p.id
+ORDER BY o.id, oi.id;

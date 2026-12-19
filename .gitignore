@@ -1,12 +1,16 @@
-# macOS
+# macOS & OS files
 .DS_Store
+Thumbs.db
 
-# Python / virtual environments (handy for later assignments)
+# Database dumps & local config
+*.dump
+.env
+
+# Python / virtual environments
 __pycache__/
 *.py[cod]
 venv/
 .venv/
-.env
 
-# Editor / local notes
+# Editor
 .vscode/

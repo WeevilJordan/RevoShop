@@ -14,7 +14,11 @@ Relational database design for **RevoShop** using PostgreSQL (`revoshop_db`), co
 ![RevoShop ERD](docs/erd.png)
 
 ## How to Run
-1. Create the database `revoshop_db` in PostgreSQL / pgAdmin.
-2. Run `schema.sql` to create all tables and constraints.
-3. Run `seed.sql` to insert sample data.
-4. Run queries from `queries.sql` to verify data and relationships.
+1. Create `revoshop_db` in pgAdmin or via terminal:
+   `createdb -U postgres revoshop_db`
+2. Run `schema.sql` against `revoshop_db`:
+   `psql -U postgres -d revoshop_db -f schema.sql`
+3. Run `seed.sql` to insert sample data:
+   `psql -U postgres -d revoshop_db -f seed.sql`
+4. Run `queries.sql` to verify data and relationships:
+   `psql -U postgres -d revoshop_db -f queries.sql`

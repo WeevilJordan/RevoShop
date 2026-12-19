@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Python / virtual environments (handy for later assignments)
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.env
+
+# Editor / local notes
+.vscode/

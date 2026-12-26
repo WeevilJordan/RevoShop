@@ -54,6 +54,16 @@ class Category(db.Model):
 
     products = db.relationship("Product", backref="category", lazy=True)
 
+    def to_dict(self, include_products=False):
+        data = {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+        }
+        if include_products:
+            data["products"] = [p.to_dict() for p in self.products]
+        return data
+
 
 class Product(db.Model):
     __tablename__ = "products"
@@ -68,6 +78,16 @@ class Product(db.Model):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "category_id": self.category_id,
+            "product_name": self.product_name,
+            "price": float(self.price) if self.price is not None else None,
+            "stock": self.stock,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
 
 
 class Order(db.Model):
@@ -89,3 +109,37 @@ class Order(db.Model):
         backref=db.backref("orders", lazy="dynamic"),
         lazy="subquery",
     )
+
+    def to_dict(self, include_items=False):
+        data = {
+            "id": self.id,
+            "user_id": self.user_id,
+            "ordered_at": self.ordered_at.isoformat() if self.ordered_at else None,
+            "status": self.status,
+            "total_price": float(self.total_price) if self.total_price is not None else None,
+        }
+        if include_items:
+            rows = db.session.execute(
+                db.select(
+                    order_items.c.id,
+                    order_items.c.product_id,
+                    order_items.c.quantity,
+                    order_items.c.unit_price,
+                ).where(order_items.c.order_id == self.id)
+            ).all()
+            product_map = {p.id: p for p in self.products}
+            items = []
+            for row in rows:
+                prod = product_map.get(row.product_id)
+                items.append(
+                    {
+                        "id": row.id,
+                        "product_id": row.product_id,
+                        "product_name": prod.product_name if prod else None,
+                        "quantity": row.quantity,
+                        "unit_price": float(row.unit_price) if row.unit_price is not None else None,
+                    }
+                )
+            data["items"] = items
+            data["products"] = [p.to_dict() for p in self.products]
+        return data

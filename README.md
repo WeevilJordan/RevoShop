@@ -35,3 +35,68 @@ Relational database design for **RevoShop** using PostgreSQL (`revoshop_db`), co
 ### Setup & Verification Notes
 - On a fresh database, run `schema.sql` and `seed.sql` on `revoshop_db` first, configure `DATABASE_URL` in `.env` (`postgresql://user:password@host/dbname`), and then run `flask db upgrade`.
 - Start the server with `python3 app.py` and test endpoints in Postman, or inspect relationships via `flask shell` and pgAdmin.
+
+## Checkpoint 3: RevoShop API — Complete (Local)
+
+### Overview
+RevoShop is a local e-commerce backend REST API built with Flask and PostgreSQL that manages users and authentication, product catalogs, categories, and customer orders with line-item tracking and stock updates.
+
+### Features Implemented
+- **Full CRUD Endpoints**:
+  - **Users & Auth**: `POST /users`, `GET /users/<id>`, `POST /auth/login`
+  - **Products**: `GET /products`, `GET /products/<id>`, `POST /products`, `PUT /products/<id>`, `DELETE /products/<id>`
+  - **Categories**: `GET /categories`, `GET /categories/<id>`, `POST /categories`, `PUT /categories/<id>`, `DELETE /categories/<id>`
+  - **Orders**: `GET /orders`, `GET /orders/<id>`, `POST /orders`, `PUT /orders/<id>`, `DELETE /orders/<id>`
+- **Many-to-Many Order & Product Relationship**: Orders link to products through the `order_items` association table, recording `quantity` and `unit_price` per line item, calculating order totals, deducting product stock on order creation, and serializing models via `to_dict()`.
+- **Input Validation & Error Handling**: Validates required fields, types, numeric/stock bounds, and missing IDs (`400`/`404` responses), and wraps database writes in `try`/`except` blocks with `db.session.rollback()` on failure.
+- **Deletion Guards**: Blocks deleting a product (`409`) when active orders reference it in `order_items` (and blocks deleting a category that still has assigned products).
+- **Environment & Secret Management**: Loads sensitive settings (`DATABASE_URL`, `SECRET_KEY`, `FLASK_DEBUG`) from `.env` via `python-dotenv` and `os.getenv()`, using `.env.example` as a safe template and ignoring `.env`, virtual environments, and caches via `.gitignore`.
+
+### Technologies Used
+- **Flask** & **Flask-Migrate**
+- **SQLAlchemy**
+- **PostgreSQL** & **pgAdmin**
+- **pytest**
+- **Locust**
+- **python-dotenv**
+
+### How to Run the Project Locally
+1. **Clone the repository**:
+   ```bash
+   git clone <your-repository-url>
+   cd RevoShop
+   ```
+2. **Create and activate a virtual environment**:
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+3. **Install dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. **Configure environment variables**:
+   Copy `.env.example` to `.env` and fill in your local PostgreSQL credentials and secret key:
+   ```bash
+   cp .env.example .env
+   ```
+5. **Prepare the PostgreSQL database and apply migrations**:
+   Ensure `revoshop_db` exists (and `schema.sql` / `seed.sql` are applied if starting from scratch), then run:
+   ```bash
+   flask db upgrade
+   ```
+6. **Start the Flask API server**:
+   ```bash
+   flask run
+   ```
+   *(Or run `python3 app.py`.)*
+
+### Running Tests & Load Tests
+- **Category CRUD `pytest` suite** (happy paths and error cases):
+  ```bash
+  python3 -m pytest -v
+  ```
+- **Locust sequential user journey load test** (`GET /products` -> `GET /products/<id>` -> `POST /orders` -> `GET /orders/<id>`, ramped from 50 to 200 users via `http://localhost:8089`):
+  ```bash
+  locust -f locustfile.py --host=[http://127.0.0.1:5000](http://127.0.0.1:5000)
+  ```
